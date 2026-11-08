@@ -1,17 +1,18 @@
 import pandas as pd
 
+# ClientHello
 hello = pd.read_csv("hello.csv", sep=";")
-print(len(hello))
+print(f"Number of ClientHellos: {len(hello)}")
 
-print(hello.groupby("tls.handshake.ja4").size())
+print(f"Distinct JA4s and number of connections for each:\n{hello.groupby("tls.handshake.ja4").size()}")
 
 anchor_ja4 = "t13d1516h2_8daaf6152771_9829734ff3cf"
 mal = hello[hello["tls.handshake.ja4"] == anchor_ja4].sort_values("frame.time_relative")
-print(len(mal))
-print(mal[["tcp.stream", "frame.time_relative", "tls.handshake.extensions_server_name"]])
+print(f"Number of malware connections: {len(mal)}")
+print(f"TCP stream, capture interval and SNI of each connection, sorted by capture order:\n{mal[["frame.time_relative", "tls.handshake.extensions_server_name"]]}")
 
 labels = mal["tls.handshake.extensions_server_name"].str.split(".").str[0]
-print(labels.tolist())
+print(f"First label of SNIs: {labels.tolist()}")
 token = "".join(labels.tolist())
 
-print(f"netsec{{{token}}}")
+print(f"Token: netsec{{{token}}}")
