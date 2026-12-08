@@ -1,6 +1,5 @@
 import json
 import re
-import socket
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
@@ -13,65 +12,62 @@ lock = threading.Lock()
 
 
 class Handler(BaseHTTPRequestHandler):
-    protocol_version = "HTTP/1.1"
-
-    def send_json(self, status, payload=None, extra=None):
+    def send_json(self, status, payload=None):
+        """Send a JSON response with the given status code, or an empty
+        body when payload is None."""
         body = b"" if payload is None else json.dumps(payload).encode("utf-8")
         self.send_response(status)
         if status != 204:
             if payload is not None:
                 self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(body)))
-        for k, v in (extra or {}).items():
-            self.send_header(k, v)
         self.end_headers()
-        if body and self.command != "HEAD":
-            self.wfile.write(body)
+        return self.wfile.write(body)
 
-    def error(self, status, message, extra=None):
-        self.send_json(status, {"error": message}, extra)
+    def error(self, status, message):
+        """Send a JSON error response with the given status and message."""
+        return self.send_json(status, {"error": message})
 
-    def method_not_allowed(self, allow):
-        self.error(405, "method not allowed", {"Allow": allow})
+    def method_not_allowed(self):
+        """Send a 405 response for an unsupported method on a known route."""
+        return self.error(405, "method not allowed")
 
     def read_body(self):
-        try:
-            length = int(self.headers.get("Content-Length") or 0)
-        except ValueError:
-            length = 0
-        return self.rfile.read(max(length, 0))
+        """Read and return the request body based on Content-Length."""
+        length = int(self.headers.get("Content-Length") or 0)
+        return self.rfile.read(length)
 
     def dispatch(self):
+        """Route the request to the matching handler based on its path
+        and method, reading the body once up front."""
         body = self.read_body()
         parts = urlsplit(self.path)
         path, method = parts.path, self.command
 
         if path == "/":
-            if method != "GET":
-                return self.method_not_allowed("GET")
-            return self.send_json(200, {"status": "ok"})
+            if method == "GET":
+                return self.send_json(200, {"status": "ok"})
 
         if path == "/echo":
-            if method != "GET":
-                return self.method_not_allowed("GET")
-            q = parse_qs(parts.query, keep_blank_values=True)
-            if "msg" not in q:
-                return self.error(400, "missing msg parameter")
-            return self.send_json(200, {"msg": q["msg"][0]})
+            if method == "GET":
+                q = parse_qs(parts.query, keep_blank_values=True)
+                return self.send_json(200, {"msg": q.get("msg", [""])[0]})
 
         if path == "/notes":
             if method != "POST":
-                return self.method_not_allowed("POST")
+                return self.method_not_allowed()
             return self.create_note(body)
 
         if path.startswith("/notes/") and "/" not in path[len("/notes/"):]:
             if method not in ("GET", "DELETE"):
-                return self.method_not_allowed("GET, DELETE")
+                return self.method_not_allowed()
             return self.note_by_id(method, path[len("/notes/"):])
 
         return self.error(404, "not found")
 
     def create_note(self, body):
+        """Validate and store a new note from the JSON request body,
+        returning its generated id."""
         global next_id
         ctype = (self.headers.get("Content-Type") or "").split(";")[0].strip().lower()
         if ctype != "application/json":
@@ -86,10 +82,12 @@ class Handler(BaseHTTPRequestHandler):
             note_id = next_id
             next_id += 1
             notes[note_id] = data["text"]
-        self.send_json(201, {"id": note_id})
+        return self.send_json(201, {"id": note_id})
 
     def note_by_id(self, method, id_str):
-        if not re.fullmatch(r"[0-9]{1,18}", id_str):
+        """Look up, read or delete a note by its numeric id, depending
+        on the HTTP method."""
+        if not re.fullmatch(r"[0-9]+", id_str):
             return self.error(404, "not found")
         note_id = int(id_str)
         with lock:
@@ -102,18 +100,10 @@ class Handler(BaseHTTPRequestHandler):
             return self.error(404, "not found")
         if method == "GET":
             return self.send_json(200, {"id": note_id, "text": text})
-        self.send_json(204)
+        return self.send_json(204)
 
-    do_GET = do_POST = do_PUT = do_DELETE = do_PATCH = do_HEAD = do_OPTIONS = dispatch
-
-
-class Server(ThreadingHTTPServer):
-    address_family = socket.AF_INET6
-
-    def server_bind(self):
-        self.socket.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 0)
-        super().server_bind()
+    do_GET = do_POST = do_PUT = do_DELETE = dispatch
 
 
 if __name__ == "__main__":
-    Server(("::", PORT), Handler).serve_forever()
+    ThreadingHTTPServer(("", PORT), Handler).serve_forever()

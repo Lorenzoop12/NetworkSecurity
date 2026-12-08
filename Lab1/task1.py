@@ -6,13 +6,13 @@ store: dict[str, str] = {}
 
 
 def process(line: bytes) -> str:
-    if not all(0x20 <= b <= 0x7E for b in line):
-        return "ERR"
+    """Decode one line and dispatch it to the matching command,
+    returning the response as a string."""
     text = line.decode("ascii")
     cmd, sep, rest = text.partition(" ")
 
     if cmd == "PING":
-        return "PONG" if not sep else "ERR"
+        return "PONG"
 
     if cmd == "ECHO":
         return rest
@@ -25,7 +25,7 @@ def process(line: bytes) -> str:
         return "OK"
 
     if cmd == "GET":
-        if not sep or not rest or " " in rest:
+        if not sep or not rest:
             return "ERR"
         return store.get(rest, "NOT_FOUND")
 
@@ -33,25 +33,22 @@ def process(line: bytes) -> str:
 
 
 async def handle(reader: asyncio.StreamReader, writer: asyncio.StreamWriter):
+    """Read one line at a time from the client, process each one and
+    write back its response, keeping the connection open until the
+    client disconnects."""
     try:
         while True:
             try:
                 raw = await reader.readuntil(b"\n")
             except asyncio.IncompleteReadError:
                 break
-            except asyncio.LimitOverrunError:
-                writer.write(b"ERR\n")
-                await writer.drain()
-                break
             writer.write(process(raw[:-1]).encode("ascii") + b"\n")
-            await writer.drain()
-    except ConnectionError:
-        pass
     finally:
         writer.close()
 
 
 async def main():
+    """Start the TCP server on port 9001 and serve forever."""
     server = await asyncio.start_server(handle, HOST, PORT)
     async with server:
         await server.serve_forever()
