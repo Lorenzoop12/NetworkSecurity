@@ -2,7 +2,7 @@
 
 The file names (`capture-2_task1.pcap`, `capture-2_task2.pcap`, `expense-form.txt`, `task2.py`) are placeholders, so replace them with the real ones.
 
-On Windows, if `tshark` or `hashcat` are not in PATH, call it with its full path, e.g. `C:\Program Files\Wireshark\tshark.exe`, and, in the case of `tshark`, redirect its output with `| Out-File -Encoding ascii <file>.csv` instead of `>`, otherwise PowerShell saves the file in UTF-16 and Python fails to read it.
+On Windows, if `tshark` or `hashcat` are not in PATH, call it with its full path, e.g. `C:\Program Files\Wireshark\tshark.exe`, and, in the case of `tshark`, redirect its output with `| Out-File -Encoding ascii <file>.csv` instead of `>`.
 
 ## Dependencies
 

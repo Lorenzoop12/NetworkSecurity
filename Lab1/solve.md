@@ -9,21 +9,21 @@ Run the tasks one at a time. Tasks 3 and 4 each generate their own `server.crt`,
 pip install cryptography "hypercorn[h3]"
 ```
 
-Task 5 also needs Tor (`tor`) installed.
+Task 5 also needs Tor installed.
 
-## Task 1 - TCP line-based server (port 9001)
+## Task 1 - TCP: line-based server
 
 ```bash
 python task1.py
 ```
 
-## Task 2 - HTTP mini API (port 8080)
+## Task 2 - HTTP: mini API
 
 ```bash
 python task2.py
 ```
 
-## Task 3 - HTTPS, session and mTLS (ports 8443 and 8444)
+## Task 3 - HTTPS: TLS, session and mTLS
 
 Put `ca.crt` in the same folder as the script, then:
 
@@ -33,7 +33,7 @@ python task3.py
 
 On the first run it generates `server.crt` and `server.key`. To regenerate them, delete both files and restart.
 
-## Task 4 - HTTP/3 with QUIC (port 4433 TCP and UDP)
+## Task 4 - HTTP/3: QUIC
 
 Open the port in the firewall (example with ufw):
 
@@ -48,7 +48,7 @@ Start the server:
 python task4.py
 ```
 
-## Task 5 - Onion hidden service (ports 8081 and 8090)
+## Task 5 - Onion: hidden service
 
 Put `netsec.auth` in the same folder as the script.
 

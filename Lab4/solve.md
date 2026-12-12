@@ -15,7 +15,7 @@ pip install pandas scapy
 - `btle.advertising_address == <AdvA>` to find the matching CONNECT_IND and read the new access address of the connection.
 - `btle.access_address == <AA>` to isolate the ATT/GATT exchange of that connection.
 
-The access address and the handle of the Log Data characteristic (0x002e) were found by inspecting the CONNECT_IND packet and confirming, in a single notification, that its handle matches the UUID `6e400001-b5a3-f393-e0a9-e50e24dc4179` given in the assignment.
+The access address and the handle of the Log Data characteristic, 0x002e, were found by inspecting the CONNECT_IND packet and confirming, in a single notification, that its handle matches the UUID `6e400001-b5a3-f393-e0a9-e50e24dc4179` given in the assignment.
 
 **Run**
 
@@ -23,13 +23,13 @@ The access address and the handle of the Log Data characteristic (0x002e) were f
 python task1.py
 ```
 
-The script reads `capture-2_task1.pcap` with scapy, filters the notifications on the connection's access address and on handle 0x002e (the Log Data characteristic; a second characteristic on the same connection, handle 0x002a, is excluded), deduplicates and sorts them by sequence number, then reassembles and prints the log text.
+The script reads `capture-2_task1.pcap` with scapy, filters the notifications on the connection's access address and on handle 0x002e, that is the Log Data characteristic, deduplicates and sorts them by sequence number, then reassembles and prints the log text.
 
 ## Task 2 - Smart lock
 
 **Wireshark filters used**
 - `btle.access_address == <AA> && btatt` to isolate the ATT/GATT exchange of a single lock/unlock cycle.
-- Manual inspection of each ATT packet's opcode and handle (`btatt.opcode`, `btatt.handle`) to map the role of each attribute: the command counter (Read Request/Response), the random challenge (Handle Value Notification), the command frame (Write Request) and the status frame (Handle Value Notification).
+- Manual inspection of each ATT packet's opcode, `btatt.opcode`, and handle, `btatt.handle`, to map the role of each attribute. These attributes are the command counter, named Read Request/Response, the random challenge, named Handle Value Notification, the command frame, named Write Request, and the status frame, named Handle Value Notification.
 
 Comparing several lock/unlock cycles in the capture allowed deducing the 11-byte XOR key, the frame layout and the fixed high byte of the counter. Which of the two observed opcodes means "unlock" could not be determined from the capture alone and was confirmed empirically against the live bridge.
 

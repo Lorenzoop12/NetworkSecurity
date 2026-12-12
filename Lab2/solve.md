@@ -2,7 +2,7 @@
 
 The file names (`capture-2_task1.pcap`, `capture-2_task2.pcap`, `task1.py`, `task2.py`) are placeholders, so replace them with the real ones. Each task needs its own capture exported to CSV before running the script.
 
-On Windows, if `tshark` is not in PATH, call it with its full path, e.g. `C:\Program Files\Wireshark\tshark.exe`, and redirect its output with `| Out-File -Encoding ascii <file>.csv` instead of `>`, otherwise PowerShell saves the file in UTF-16 and pandas fails to read it.
+On Windows, if `tshark` is not in PATH, call it with its full path, e.g. `C:\Program Files\Wireshark\tshark.exe`, and redirect its output with `| Out-File -Encoding ascii <file>.csv` instead of `>`.
 
 ## Dependencies
 
@@ -12,7 +12,7 @@ pip install pandas scapy
 
 `tshark` (bundled with Wireshark) is required to export the CSV files.
 
-## Task 1 - Who is behind the NAT
+## Task 1 - Who is behind the NAT?
 
 **Wireshark filters used**
 - `http.request.method == "POST" && http.request.uri contains "login"` to find the anchor.
@@ -36,7 +36,7 @@ tshark -r capture-2_task1.pcap -Y "http.request" -T fields -E separator=";" -e t
 python task1.py
 ```
 
-## Task 2 - Which app is calling home
+## Task 2 - Which app is calling home?
 
 **Wireshark filters used**
 - `tls.handshake.extensions_server_name contains "syncbridge"` to find the anchor connection.
